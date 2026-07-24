@@ -106,7 +106,7 @@ grep -q '"hooks"[[:space:]]*:' .claude-plugin/plugin.json && er "plugin.json mus
 { [ -e hooks/hooks.json ] || [ -d hooks/scripts ]; } && er "leftover Claude-side secret hook under hooks/ — it was removed; gitleaks is the secret scan" || ok "no bundled Claude-side secret hook (gitleaks pre-commit + CI is the scan)"
 badpat "no hardcoded C:\\\\dev default in commands (cross-platform)" 'C:\\\\dev' commands
 
-h "gate authority = EXECUTED, never hand-written (regression: /ship:go hand-edited gate_passed/current_phase)"
+h "gate authority = EXECUTED, never hand-written (regression: front door hand-edited gate_passed/current_phase)"
 # The v0.10.2 fix: an owner approval is permission to RUN the gate, not to hand-edit its result. Both
 # entry commands must route the approval through the authoritative executable gate, and nothing may
 # offer a "write the fields by hand" shortcut (which skips the checks AND the checked_at stamp).
@@ -138,8 +138,8 @@ grep -q 'ph\["checked_at"\]' scripts/gate_check.py \
 
 h "deterministic scaffolder (model-driven phase-0 copying replaced; gate 0 enforces the inventory)"
 # A weak agent hand-scaffolding a subset dropped CONSTITUTION.md etc. Now scripts/scaffold_project.py is
-# the single source of the exact phase-0 set; /ship:go and /ship:new-project INVOKE it; gate 0 blocks any
-# incomplete scaffold (spec.phase0_required_files). Guard the pieces stay wired.
+# the single source of the exact phase-0 set; the ship skill and compatibility/new-project commands
+# INVOKE it; gate 0 blocks any incomplete scaffold (spec.phase0_required_files). Guard the pieces stay wired.
 [ -f scripts/scaffold_project.py ] && ok "scripts/scaffold_project.py present" || er "missing scripts/scaffold_project.py (the deterministic scaffolder)"
 [ -f scripts/test_scaffold.py ] && ok "scripts/test_scaffold.py present" || er "missing scripts/test_scaffold.py (full+lite integration)"
 grep -qE '^phase0_required_files:' spec/pipeline.yml \
@@ -153,8 +153,14 @@ for c in go new-project; do
     && ok "commands/$c.md invokes the scaffolder (no hand-copying)" \
     || er "commands/$c.md must run scaffold_project.py, not hand-copy the phase-0 set"
 done
+grep -q 'scaffold_project.py' skills/ship/SKILL.md \
+  && ok "primary ship skill invokes the deterministic scaffolder on a new project" \
+  || er "skills/ship/SKILL.md must run scaffold_project.py when /ship starts a new project"
 # the two reserved-name-colliding commands were renamed so they appear in the Claude Code menu
-{ [ -f commands/go.md ] && [ -f commands/pack.md ]; } && ok "entry command is /ship:go and context cmd is /ship:pack (renamed off reserved /start,/context)" || er "commands/go.md + commands/pack.md must exist (renamed from start/context)"
+{ [ -f commands/go.md ] && [ -f commands/pack.md ]; } && ok "primary entry is the ship skill; go.md remains a compatibility alias and pack.md avoids the reserved /context name" || er "commands/go.md + commands/pack.md must exist as compatibility/internal commands"
+grep -q '/ship:go' README.md \
+  && er "README.md must advertise the Desktop/Cowork /ship entry, not /ship:go (unavailable there)" \
+  || ok "README.md does not advertise /ship:go"
 { [ -e commands/start.md ] || [ -e commands/context.md ]; } && er "leftover commands/start.md or commands/context.md (renamed to go.md/pack.md)" || ok "no leftover start.md/context.md (reserved-name collisions removed)"
 badpat "no active references to removed /ship:start or /ship:context commands" '/ship:(start|context)([^A-Za-z0-9_-]|$)' scripts commands skills README.md examples
 

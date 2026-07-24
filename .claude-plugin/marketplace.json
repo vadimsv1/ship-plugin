@@ -2,7 +2,7 @@
   "name": "ship-marketplace",
   "metadata": {
     "description": "Ship — a gated idea-to-production pipeline plugin for Claude Code (phases, expert-QA panel, templates, gitleaks secret scan).",
-    "version": "0.10.4"
+    "version": "0.10.5"
   },
   "owner": {
     "name": "Vadim S."
@@ -12,7 +12,7 @@
       "name": "ship",
       "source": "./",
       "description": "Idea-to-production pipeline: gated phases, parallel expert-QA panel, reusable doc templates, and a gitleaks pre-commit + CI secret scan.",
-      "version": "0.10.4",
+      "version": "0.10.5",
       "license": "MIT",
       "keywords": ["workflow", "pipeline", "qa", "deployment"]
     }

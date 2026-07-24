@@ -7,7 +7,7 @@ for your approval before important decisions or external actions. Instead of rel
 chat, it keeps plans, acceptance criteria, QA findings, and release evidence in versioned files
 inside your repository.
 
-**Free and open source** · MIT · `v0.10.4` · Beta · Not affiliated with Anthropic
+**Free and open source** · MIT · `v0.10.5` · Beta · Not affiliated with Anthropic
 
 > Ship itself is free and has no subscription. Claude Code and model/API usage are still billed
 > according to your own Anthropic setup.
@@ -31,7 +31,7 @@ This is a condensed trace from that run. It is shortened for readability, not pr
 verbatim transcript or benchmark:
 
 ```text
-> /ship:go
+> /ship
 
 What are you building?
 > A free English-language catalog of Claude Code skills,
@@ -62,16 +62,25 @@ in the project.
 
 ## Quick start
 
-In Claude Code:
+Install Ship:
 
 ```text
 /plugin marketplace add vadimsv1/ship-plugin
 /plugin install ship@ship-marketplace
-/ship:go
 ```
 
-Ship asks what you are building and whether it is a quick experiment or a real project. That is the
-only workflow you need to learn.
+Then open Claude Desktop or Cowork and start with:
+
+```text
+/ship
+```
+
+Add your idea on the same line if you want: `/ship Build a small portfolio site.` Ship asks only
+for missing information and whether this is a quick experiment or a real project. That is the only
+workflow you need to learn.
+
+Claude Code namespaces plugin skills in its slash-command menu; there the same orchestrator can
+appear as `/ship:ship`. You can also simply ask Claude to “use Ship” for the project.
 
 For a low-commitment first try, use a small repository and choose **Quick experiment**. Ship will use
 the shorter Lite flow instead of the full production pipeline.
@@ -95,27 +104,26 @@ phones home.
 
 ## Examples
 
-Three ways to start Ship — type these in Claude Code once the plugin is installed:
+Three ways to start Ship in Claude Desktop or Cowork:
 
 1. **A new content site (full pipeline):**
-   > `/ship:go` — *"Build a searchable catalog of open-source CLI tools: ~20 real tools, browse by
+   > `/ship` — *"Build a searchable catalog of open-source CLI tools: ~20 real tools, browse by
    > category, each page shows a working install command and a link to the real repo."*
 
    Ship runs research → spec (with an owner-approved design direction) → build → expert QA → fix.
 
 2. **A quick experiment (Lite flow):**
-   > `/ship:go` — *"Quick experiment: a single-page cron-expression explainer. Keep it minimal."*
+   > `/ship` — *"Quick experiment: a single-page cron-expression explainer. Keep it minimal."*
 
    Ship uses the short Idea → Build → Deploy path and skips the heavy panel.
 
 3. **An adversarial QA pass on an existing repo:**
-   > `/ship:expert-review` — *"Review this project before launch: code correctness, security on
+   > `/ship` — *"Review this project before launch: code correctness, security on
    > untrusted input, UI/UX on desktop + mobile, and SEO."*
 
    Ship runs the risk-sized panel + an independent verifier and triages verified findings.
 
-You can also drive phases one at a time with `/ship:phase <name>` and check progress with
-`/ship:ship-status`.
+Ship selects and runs the relevant phases and reviewers underneath that one entry point.
 
 ## Why not just ask Claude Code to build it?
 
@@ -304,7 +312,7 @@ It also scaffolds `.env.example`, `.gitignore`, pre-commit secret scanning, and 
 
 ## Project types
 
-`/ship:go` chooses a suitable type from your answer, or you can set it explicitly:
+Ship chooses a suitable type from your answer, or you can set it explicitly:
 
 | Type | Intended use | Flow emphasis |
 |---|---|---|
@@ -313,23 +321,17 @@ It also scaffolds `.env.example`, `.gitignore`, pre-commit secret scanning, and 
 | `saas` | Full applications | Auth, billing, security, staging, and full release checks |
 | `engine` | Headless services and tools | Correctness, security, evaluation, and operations |
 
-## Commands
+## Everyday use
 
-You only need `/ship:go`, but the lower-level commands remain available:
+You only need one entry point:
 
-| Command | Purpose |
+| Entry | Purpose |
 |---|---|
-| `/ship:go` | Set up a project and drive the appropriate workflow |
-| `/ship:new-project` | Scaffold the deterministic phase-0 working set |
-| `/ship:phase <name>` | Run one selected phase |
-| `/ship:gate <phase>` | Validate and advance a phase gate |
-| `/ship:pack build\|check` | Build or validate a bounded context pack |
-| `/ship:expert-review` | Run the relevant expert panel and verifier |
-| `/ship:ship-status` | Show the current phase, gates, and production pointer |
-| `/ship:handoff` | Package draft work for another session or person |
-| `/ship:ship-update` | Reconcile project templates with a newer Ship version |
+| `/ship` | Start a project, resume its current phase, or request a focused review |
 
-Skills and agents run underneath these commands; users do not need to invoke them directly.
+The scaffolder, phase skills, gates, context packs, reviewers, and handoffs run underneath it.
+Their namespaced commands are an internal/advanced Claude Code surface and may not appear as
+user-entered commands in Claude Desktop or Cowork.
 
 ## Real-world proof
 
@@ -403,8 +405,8 @@ for.
 |---|---|
 | A gate or context command errors with `pyyaml missing` | `pip install pyyaml` — Ship's scripts need Python 3 + PyYAML. |
 | `python3: command not found` (often python.org Windows) | This is about the **manual scripts** (gate/context/migrate) — run them with `python` instead. |
-| `/ship:ship-status` says **`Phase-Isolated pipeline: OFF`** | A phase ran without a context pack. Run `/ship:pack build <phase>` (`/ship:phase` should build it automatically). This means the token economy isn't engaged — worth fixing before trusting a run's token numbers. |
-| `/ship:gate` prints **BLOCKED** | It's doing its job — missing checks, an unverified QA, a leftover `{{placeholder}}`, or a null commit SHA. Fix what it lists; don't hand-set `gate_passed`. |
+| Ship reports **`Phase-Isolated pipeline: OFF`** | A phase ran without a context pack. Ask Ship to rebuild and validate the current phase pack. This means the token economy isn't engaged — worth fixing before trusting a run's token numbers. |
+| A Ship gate reports **BLOCKED** | It's doing its job — missing checks, an unverified QA, a leftover `{{placeholder}}`, or a null commit SHA. Fix what it lists; don't hand-set `gate_passed`. |
 | A gate blocks on a missing prior handoff (project upgraded from older Ship) | Run `python <plugin>/scripts/context_builder.py migrate .` (use `python3` if that's your Python) to write a synthetic predecessor handoff (review it), or set `last_completed_phase` in `.ship/state.yml`. |
 | Installed version looks stale after an update | Refresh the marketplace clone, not just the plugin: `/plugin marketplace update ship-marketplace` → `/plugin install ship@ship-marketplace` → restart. |
 | `pre-commit` not found | Optional. Install `pre-commit` and run `pre-commit install`, or rely on the CI gitleaks job. |
@@ -414,7 +416,8 @@ privately via [`SECURITY.md`](SECURITY.md).
 
 ## Installation details
 
-- **Marketplace:** use the three commands in [Quick start](#quick-start).
+- **Marketplace:** use the two install commands in [Quick start](#quick-start), then enter `/ship`
+  in Claude Desktop or Cowork.
 - **Local development:** `claude --plugin-dir /path/to/ship-plugin`.
 - **Loose installation:** copy `skills/`, `agents/`, and `commands/` into `~/.claude/` and keep the
   plugin directory available so they can resolve templates and scripts.

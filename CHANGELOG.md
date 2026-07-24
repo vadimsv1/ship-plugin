@@ -2,6 +2,20 @@
 
 All notable public changes to the **Ship** plugin are recorded here.
 
+## [0.10.5] — 2026-07-24
+
+Desktop/Cowork entry-point compatibility patch.
+
+### Fixed
+
+- The visible `/ship` skill is now the single public entry point in Desktop/Cowork and handles
+  deterministic new-project setup itself.
+- README examples no longer tell Desktop/Cowork users to invoke `/ship:go`, which is not available
+  on that surface.
+- Claude Code users can still use its namespaced skill surface; the old `go` command remains as a
+  compatibility alias.
+- `ship-doctor` now guards the primary skill's scaffolder wiring and the public README entry point.
+
 ## [0.10.4] — 2026-07-24
 
 Initial public beta.

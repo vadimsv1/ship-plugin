@@ -1,0 +1,83 @@
+name: plugin-ci
+on: [push, pull_request]
+
+jobs:
+  # Full self-test on all three OSes: transition/gate/context-pack suites, frontmatter + all YAML/JSON,
+  # manifest strict-validation, cross-references, the phase-0 CONSTITUTION guardrails, and CI/template
+  # version pins. (The Claude-side secret-scan hook was removed — gitleaks pre-commit + CI is the scan;
+  # ship-doctor guards the hook stays gone.)
+  doctor:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.x'
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - run: pip install pyyaml
+      - name: ship doctor (transitions, gates, context packs, scaffolder/config invariants)
+        shell: bash
+        run: bash scripts/ship-doctor.sh
+
+  # Strict manifest validation + a runtime LOAD SMOKE, both with the real Claude Code CLI and NO
+  # credentials. `claude plugin list --json` surfaces each plugin's load-time errors (this is exactly
+  # how the old duplicate-hooks error was found), so we assert `ship` loads with an empty `errors`.
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+      - name: install Claude Code CLI
+        run: npm install -g @anthropic-ai/claude-code
+      - name: strict validation (both manifests, explicitly)
+        run: |
+          claude plugin validate . --strict
+          claude plugin validate .claude-plugin/plugin.json --strict
+          claude plugin validate .claude-plugin/marketplace.json --strict
+      - name: "runtime load smoke — ship@inline must load with no errors"
+        shell: bash
+        run: |
+          claude --plugin-dir . plugin list --json > plugins.json 2>&1 || { echo "plugin list failed:"; cat plugins.json; exit 1; }
+          cat plugins.json
+          node -e '
+            const fs = require("fs");
+            const manifest = JSON.parse(fs.readFileSync(".claude-plugin/plugin.json", "utf8"));
+            const list = JSON.parse(fs.readFileSync("plugins.json", "utf8"));
+            // STRICT: exactly the plugin loaded from THIS working tree — NO fallback to any other
+            // session/cached ship, and the version must match the manifest under test.
+            const ship = list.find(p =>
+              p.id === "ship@inline" && p.scope === "session" &&
+              p.enabled === true && p.version === manifest.version);
+            if (!ship) {
+              console.error("ship@inline (session, enabled, v" + manifest.version + ") not found in plugin list");
+              process.exit(1);
+            }
+            const errs = Array.isArray(ship.errors) ? ship.errors : [];   // errors null/absent => no load errors
+            if (errs.length) { console.error("LOAD ERRORS:", errs); process.exit(1); }
+            console.log("load smoke ok: " + ship.id + " v" + ship.version + " loaded with no load errors");
+          '
+
+  # Secret scan over the FULL history — a hard requirement before the repo goes public.
+  gitleaks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v3
+        env:
+          # gitleaks-action builds its Octokit client from GITHUB_TOKEN and makes GitHub API calls
+          # (account-type check on every run; listCommits on pull_request). Without the token those
+          # go unauthenticated → a private-repo pull_request 404s the step, and public runs hit the
+          # 60-req/hr unauthenticated rate limit. This is the documented required usage. (v3: v2 runs
+          # on Node 20, which GitHub Actions is retiring — v2 stops working 2026-09-16.)
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "false"

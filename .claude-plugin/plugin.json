@@ -1,0 +1,14 @@
+{
+  "name": "ship",
+  "displayName": "Ship",
+  "version": "0.10.4",
+  "description": "A gated idea-to-production pipeline for Claude Code: research -> spec -> build -> layered QA (functional + eval + a parallel expert-agent panel) -> prod-prep -> provision -> deploy -> monitor, with reusable doc templates (including a gitleaks pre-commit + CI secret scan). Owner sign-off gates and per-phase state keep routine delivery steps from being skipped. Beta.",
+  "author": {
+    "name": "Vadim S.",
+    "url": "https://github.com/vadimsv1"
+  },
+  "homepage": "https://github.com/vadimsv1/ship-plugin",
+  "repository": "https://github.com/vadimsv1/ship-plugin",
+  "license": "MIT",
+  "keywords": ["workflow", "pipeline", "qa", "deployment", "saas", "seo", "orchestration"]
+}

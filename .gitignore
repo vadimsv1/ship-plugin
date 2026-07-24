@@ -1,0 +1,5 @@
+.DS_Store
+*.log
+.ship/
+__pycache__/
+*.pyc

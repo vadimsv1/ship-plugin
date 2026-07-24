@@ -1,0 +1,124 @@
+# ship — the SINGLE SOURCE OF TRUTH for the pipeline state machine and the environment model.
+# /phase, /gate, /ship-status and the phase skills DEFER to this (executed by scripts/transition.py).
+# Do NOT restate transitions or the environment model in prose elsewhere — reference this file.
+
+# Phases 0..9 by index.
+phases: [idea, research, spec, build, qa, fix, prod_prep, provision, deploy, monitor]
+
+# Ordered sequence per project type. The LAST index in a sequence is terminal for that type.
+sequences:
+  full: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+  lite: [0, 3, 8]            # idea -> build -> deploy (8 is terminal; no phase 9)
+# iteration: re-enter at whatever phase a change needs; small changes may run 3 -> 4 -> 8.
+
+# QA (phase 4) COMPLETES regardless of test results, then ROUTES on findings — a red test is a
+# FINDING (-> Fix), never a blocker to completing QA. This is what removes the QA->Fix deadlock.
+qa_complete_when: "panel_run AND verified AND triaged AND judge_score >= judge_threshold"
+qa_complete_when_ui: "browser_journey_run AND internal_links_clean AND panel_run AND verified AND triaged AND judge_score >= judge_threshold"
+routing:
+  qa_has_findings: {from: 4, to: 5}   # verified_critical>0 OR verified_major>0
+  qa_clean:        {from: 4, to: 6}   # else skip Fix
+  fix_not_clean:   {from: 5, to: 4}   # loop back to re-QA
+  fix_clean:       {from: 5, to: 6}   # leave Fix
+
+# The ONE canonical predicate. Fix (5) may advance to 6 ONLY when this is true.
+quality_clean: "verified_critical == 0 AND verified_major == 0 AND required_tests_green"
+
+# Phases whose gate is bound to a code/artifact commit_sha (idea(0) is pre-code; monitor(9) ongoing).
+evidence_phases: [1, 2, 3, 4, 5, 6, 7, 8]
+
+# The EXACT phase-0 working set the deterministic scaffolder (scripts/scaffold_project.py) must create,
+# for full AND lite. gate 0 hard-blocks if any is missing, so a drifted/hand-rolled scaffold (e.g. one
+# that dropped CONSTITUTION.md -> empty critical_rules) can't pass. Single source for scaffolder + gate.
+phase0_required_files:
+  - POSITIONING.md
+  - CONSTITUTION.md
+  - progress.md
+  - .env.example
+  - .gitignore
+  - .pre-commit-config.yaml
+  - .github/workflows/ci.yml
+  - .ship/context-policy.yml
+  - .ship/state.yml
+
+# Gates whose `checks:` values must ALL be green before passing (QA(4) routes findings, Fix(5) uses
+# quality_clean, idea(0) has no checks — so they are excluded here). The REQUIRED check keys per phase
+# live here (single source) so a gate can't be bypassed by omitting keys from state.yml's checks dict.
+check_gated_phases: [1, 2, 3, 6, 7, 8, 9]
+gate_required_checks:
+  1: [oss_verdict]
+  2: [acceptance_machine_checkable]
+  3: [build, tests, lint, secret_scan, envs_wired]
+  6: [runbook, ci_generated, backup_plan]
+  7: [ssh_key_only, firewall, services, timers, backup_restore_test, staging_reachable]
+  8: [artifact_equal, staging_smoke, prod_smoke, rollback_point, deploy_log]
+  9: [alert_fires, error_review, metrics_tracked, backup_ok, docs_updated, next_queued]
+# lite (0->3->8) deploys to a single throwaway target — no staging/promotion — so these deploy(8)
+# checks don't apply to a lite project (see the lite_note in environment_model).
+lite_skip_checks: [staging_smoke, artifact_equal]
+# Phases that need a recorded LLM-judge score >= threshold.
+judge_phases: [1, 2, 4]
+# Phases whose gate HARD-REQUIRES an owner sign-off entry (unambiguously owner-approved). QA(4) and
+# prod-prep(6) also have ⛔ owner items, but they're CONDITIONAL (only if user-facing claims exist),
+# so /gate surfaces them as questions rather than the script hard-blocking every run.
+owner_signoff_phases: [0, 1, 2]
+# QA(4) may only route (skip Fix vs enter Fix) once the verified counts have actually been recorded.
+qa_requires_recorded_counts: true
+
+# Environments — the single definition. Never say "two environments"/"test/live"/"local vs prod".
+environment_model:
+  order: [local, staging, prod]
+  local:   {keys: test, purpose: dev}
+  staging: {keys: prod-like, purpose: prod-like-validation}
+  prod:    {keys: live, purpose: production}
+  rule: "build once; promote ONE immutable artifact local -> staging -> prod"
+  lite_note: "lite may collapse to local -> prod (no staging / no promotion record)"
+
+# Spend modes — the SINGLE source for how much fan-out/search a run is allowed. Chosen per run
+# (state.yml `mode:`); the ship/research/qa skills DEFER to this. Do NOT restate the caps in prose.
+# Quality floors below are NEVER waived by a cheaper mode (see quality_floor).
+default_mode: standard
+spend_modes:
+  lean:                       # small / iteration / low-risk change
+    research_directions: 2
+    web_search_budget: 12
+    qa_reviewers: risk-only   # only the panel agents a real risk surface calls for (often 1-2)
+    verifiers: 1
+    note: "deterministic tests required; browser QA still required for UI projects"
+  standard:                   # DEFAULT
+    research_directions: 3
+    web_search_budget: 20
+    qa_reviewers: "2-3 by real risk"
+    verifiers: 1
+    note: "browser E2E for sites; security review only when an attack surface exists"
+  deep:                       # high-risk, or explicit owner request only
+    research_directions: null # full existing process (no cap)
+    web_search_budget: null
+    qa_reviewers: full-panel
+    verifiers: 1
+    note: "a budget increase must be recorded in state.yml with a reason"
+
+# Stop researching when TWO consecutive searches surface no new actionable fact, OR every important
+# decision already has a sufficient primary source — whichever comes first (applies to all modes).
+research_stopping_rule: "stop after 2 consecutive searches yield no new actionable fact OR all key decisions have primary sources"
+
+# Quality floors that NO spend mode may remove (token economy must not delete these).
+quality_floor:
+  - deterministic build/check/lint/tests
+  - security checks for untrusted input
+  - browser E2E for sites
+  - visual UI/UX check on desktop AND mobile from RENDERED output
+  - real click on a search result
+  - draft/license/sitemap invariants
+  - gate evidence bound to a commit SHA
+  - clean/dirty worktree check
+  - owner gates
+
+# Phase-Isolated Context Pipeline — each phase runs in a fresh agent from a minimal context pack.
+# Schema: spec/context-schema.md · handoff: spec/handoff-schema.md · builder: scripts/context_builder.py
+context:
+  pack_path: ".ship/context/<run-id>/<phase>-<name>.yml"
+  handoff_path: ".ship/handoffs/<phase>-<name>.yml"
+  default_max_tokens: 2500          # per-project override in .ship/context-policy.yml
+  protected_never_trimmed: [critical_rules, owner_permissions]
+  observation_policy: spec/observation-policy.md

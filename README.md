@@ -193,6 +193,7 @@ Ship runs locally and collects nothing.
   (`templates/pre-commit-config.yaml`, `templates/ci-workflow.yml`) — run locally at commit time and
   server-side in CI. The plugin bundles no Claude-side secret hook.
 - **Secrets** live in `.env` (git-ignored) with a committed `.env.example`; Ship never prints live secrets.
+- Full policy: [`PRIVACY.md`](PRIVACY.md).
 - Report a security issue privately: see [`SECURITY.md`](SECURITY.md).
 
 ## The pipeline

@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """ship scaffold_project — the DETERMINISTIC phase-0 scaffolder and single source of truth for the
-exact phase-0 working set. `/ship:go` and `/ship:new-project` invoke THIS instead of copying files by
+exact phase-0 working set. The primary `ship` skill and the compatibility/new-project commands invoke
+THIS instead of copying files by
 hand: model-driven scaffolding drifted (a weak agent dropped CONSTITUTION.md and the secret-scan/CI,
 re-opening the empty-critical_rules P0). This script copies a fixed set, fills only the known scaffold
 placeholders, snapshots a COMPLETE baseline, and `git init -b main`s the project. Deferred docs

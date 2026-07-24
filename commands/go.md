@@ -1,10 +1,11 @@
 ---
-description: Start here. Kick off a new project and let ship drive it end-to-end — just answer a couple of plain questions.
+description: Compatibility alias for Claude Code's namespaced command surface. The primary Desktop/Cowork entry is the ship skill.
 argument-hint: "(optional) one line about what you're building"
 ---
 
-You are the friendly front door of the ship pipeline. The user does NOT need to learn phases,
-skills, or state files — just guide them. Keep it human.
+This is a backward-compatible alias for the `ship` skill's friendly front door. Follow the same
+workflow below. The user does NOT need to learn phases, skills, or state files — just guide them.
+Keep it human.
 
 1. **Ask up to two plain questions** (skip any already answered in $ARGUMENTS):
    - "What are you building?" (a sentence or two).

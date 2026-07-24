@@ -1,6 +1,7 @@
 ---
 name: ship
 description: Drive a project from idea to production through a gated pipeline — research → spec → build → layered QA (functional + eval + a parallel expert-agent panel) → prod-prep → provision → deploy → monitor. Use when starting a new project, resuming one, or when the user says "take this to production", "ship it", "what's the next step", or asks to plan a project end-to-end. Enforces phase gates and owner sign-off to reduce skipped steps and keep delivery evidence visible.
+argument-hint: "(optional) what you are building"
 ---
 
 # ship — the orchestrator
@@ -106,7 +107,15 @@ detailed checklist. This orchestrator only sequences and gates.
 1. Read `.ship/state.yml` — the source of truth for `current_phase`, gate status, and
    owner sign-offs. If it's missing, infer the phase from the furthest-along artifact in
    the map above, then create `.ship/state.yml` from the template to make it explicit.
-2. If nothing exists → phase 0. Offer `/new-project` to scaffold the phase-0 working set.
+2. If nothing exists → act as the friendly new-project front door. Treat `$ARGUMENTS` and the
+   current user message as the brief; ask at most two missing questions: what they are building,
+   and whether it is a quick experiment (`lite`) or a real project. Pick a safe project name and
+   destination, then **RUN the deterministic scaffolder** (never hand-copy the working set):
+   `python3 "${CLAUDE_PLUGIN_ROOT}/scripts/scaffold_project.py" "<name>" <type> "<dir>"`
+   (use `python` if `python3` is unavailable). It creates the exact placeholder-free phase-0
+   working set, baseline, state, and git repository. Say only `Set up ✓`, draft the positioning
+   from the brief, and stop for the phase-0 owner approval. Desktop/Cowork users should not need
+   to know or invoke a second setup command.
 3. State: *"Project **X** is in phase **N (name)**. Gate to pass: …"* (or run `/ship-status`).
    Then do the work.
 
